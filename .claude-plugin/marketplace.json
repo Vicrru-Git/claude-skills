@@ -1,0 +1,11 @@
+{
+  "name": "vicrru",
+  "owner": { "name": "Vicrru-Git" },
+  "plugins": [
+    {
+      "name": "vicrru-skills",
+      "source": "./",
+      "description": "Skills para trabajar con Claude Code: evals de flujos de desarrollo."
+    }
+  ]
+}
