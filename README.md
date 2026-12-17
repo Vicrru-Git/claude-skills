@@ -12,6 +12,7 @@ Piezas para trabajar con Claude Code, listas para copiar a vuestro repositorio. 
 |---|---|---|
 | [`eval-flujo`](skills/eval-flujo/SKILL.md) | Skill | Comparar dos o tres formas de hacer la misma tarea con Claude Code (por ejemplo, una skill contra una sesión sin ella) y decidir con datos cuál os quedáis. Lanza las ejecuciones en subagentes y deja un informe HTML. |
 | [`/issue`](commands/issue.md) | Comando y dos agentes | Llevar un ticket hasta un pull request abierto: un agente lo desarrolla, otro lo revisa sin conocer el razonamiento del primero, y una persona hace el merge. |
+| [`/grill`](commands/grill.md) | Comando | Poner a prueba un plan antes de construirlo: Claude lee el código y cuestiona el plan decisión a decisión, hasta que queda claro qué se va a hacer. |
 
 ## Instalación
 
@@ -35,7 +36,13 @@ Para el flujo `/issue`, que son tres archivos (el comando y sus dos agentes):
 mkdir -p .claude/commands .claude/agents && cp claude-skills/commands/issue.md .claude/commands/ && cp claude-skills/agents/issue-*.md .claude/agents/
 ```
 
-Después, en una sesión nueva de Claude Code: `/eval-flujo` o `/issue 123`.
+Para el comando `/grill`, que es un solo archivo:
+
+```bash
+mkdir -p .claude/commands && cp claude-skills/commands/grill.md .claude/commands/
+```
+
+Después, en una sesión nueva de Claude Code: `/eval-flujo`, `/issue 123` o `/grill` seguido del plan.
 
 Para tenerlas en todos vuestros repositorios, copiadlas a `~/.claude/` en lugar de a `.claude/`.
 
@@ -51,7 +58,7 @@ Dentro de Claude Code:
 /plugin install vicrru-skills@vicrru
 ```
 
-Instalado así, los nombres llevan el prefijo del plugin: `/vicrru-skills:eval-flujo` y `/vicrru-skills:issue 123`.
+Instalado así, los nombres llevan el prefijo del plugin: `/vicrru-skills:eval-flujo`, `/vicrru-skills:issue 123` y `/vicrru-skills:grill`.
 
 ## eval-flujo en un minuto
 
@@ -126,3 +133,47 @@ Los tres archivos son texto: abridlos y cambiadlos. Lo que más suele cambiar de
 - **El idioma.** Los agentes escriben los comentarios y el pull request en el idioma del ticket. Las palabras clave de los bloques (`STATUS`, `VERDICT`, `FINDINGS`) van en inglés porque el comando las busca tal cual.
 
 Antes de adoptarlo, comprobad que os mejora el resultado: `eval-flujo` sirve justo para comparar este flujo con una sesión normal a la que se le pega el mismo ticket.
+
+## /grill en un minuto
+
+Escribís `/grill` seguido de un plan, o `/grill` a secas cuando ya habéis hablado del plan en la sesión, y Claude lo cuestiona antes de que nadie escriba código. Mientras pregunta no cambia ningún archivo.
+
+- **Lee antes de preguntar.** Empieza por vuestro `CLAUDE.md`, los registros de decisiones del proyecto y el código que el plan toca. Lo que el repositorio ya responde no os lo pregunta: lo afirma y cita el archivo y la línea.
+- **Hace una pregunta por turno.** Abre con una línea que nombra las decisiones que ve, en el orden en que las va a tratar. Cada pregunta trae primero la respuesta que Claude recomienda, con su motivo, y después las alternativas.
+- **Afina las palabras vagas.** Si decís «miembro» y en el código hay `Subscriber` y `Guest`, os dice cuál de los dos entiende y podéis corregirlo.
+- **Contrasta lo que decís con el código.** Si afirmáis que algo ya funciona de una manera y el código hace otra, os lo señala y pregunta cuál de las dos vale.
+- **Discute lo que se aparta del proyecto.** Un plan que va contra una decisión registrada, o una dependencia nueva para algo que ya resuelve otra, se discute antes que el resto.
+
+Termina cuando ninguna decisión abierta cambiaría lo que se va a construir, o cuando le decís que ya basta. Entonces cierra con tres listas: lo decidido, lo que sigue abierto y los puntos en los que el plan se aparta del código a propósito. Después os dice si alguna decisión merece un registro, si el plan ya se puede construir y si queréis guardar las listas en un archivo para otro día. El registro y el archivo solo los escribe cuando se lo pedís.
+
+### Qué necesita
+
+- Claude Code y un repositorio con código que leer. No depende de ningún otro comando, agente ni herramienta.
+- Si vuestro proyecto guarda registros de decisiones (ADR), `/grill` los busca en la carpeta que nombre vuestro `CLAUDE.md`. Si no nombra ninguna, mira en `docs/adr/`, `docs/decisions/`, `doc/adr/` y `adr/`. Si no hay ninguna y una decisión merece un registro, os pregunta dónde guardáis las decisiones.
+- En una sesión normal pregunta con el cuadro de opciones de Claude Code. Donde ese cuadro no existe, como en una ejecución con `claude -p`, escribe la pregunta al final de la respuesta, con las opciones marcadas con letras.
+
+### Un ejemplo
+
+Un servicio de reservas tiene un registro de decisiones que dice que los correos se envían dentro de la petición, sin cola de trabajos. Alguien escribe:
+
+```
+/grill Quiero que los miembros puedan cancelar una sola plaza de una reserva de grupo, y mandar los avisos de cancelación con una cola de trabajos usando BullMQ.
+```
+
+Claude lee el repositorio y contesta esto, aquí resumido:
+
+> **Decisiones, en orden:** 1) cola BullMQ frente al envío síncrono actual · 2) quién puede liberar una plaza · 3) qué pasa con la plaza del dueño · …
+>
+> Empiezo por la cola, porque el plan va contra un registro de decisión: `docs/decisions/0001-reminders-in-request.md:5-6` descarta una cola de trabajos para menos de 200 correos al día.
+>
+> Tomo «miembro» como `Subscriber` (`src/members.js:4`), ya que un `Guest` no puede iniciar sesión, salvo que digas otra cosa.
+>
+> **Pregunta 1: ¿cómo se envían los avisos de cancelación de plaza?**
+>
+> - **A) (Recomendada)** Con el envío síncrono que ya existe. No añade dependencias y respeta el registro 0001.
+> - **B)** Con BullMQ. Cuesta Redis, un proceso más y un registro nuevo que sustituya al 0001.
+> - **C)** Con una cola en memoria. Los avisos pendientes se pierden si el proceso se reinicia.
+
+Si en la respuesta afirmáis algo que el código no hace, por ejemplo que hoy cualquier ocupante puede cancelar la reserva entera, el turno siguiente lo señala con su archivo y su línea antes de seguir con la pregunta 2.
+
+`/grill` parte de ideas de las skills `grill-me` y `domain-modeling` de [Matt Pocock](https://github.com/mattpocock/skills), publicadas con licencia MIT. El texto está reescrito y no depende de ninguna otra pieza.
