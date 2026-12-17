@@ -22,7 +22,7 @@ Esta skill guía a la persona por cinco pasos y deja tres documentos en `docs/ev
 - La persona decide; tú preparas, lees y cuentas. No elijas tú la tarea, las comprobaciones ni la regla de decisión: propón y espera su respuesta.
 - No hagas tú las ejecuciones en esta sesión. Cada ejecución va en una sesión nueva, para que ninguna herede el contexto de otra ni el de este eval.
 - No cambies el plan después de ver resultados. Si la persona quiere cambiar una comprobación a mitad, apúntalo en `notas.md` como cambio y marca en la tabla las ejecuciones hechas antes del cambio.
-- Nunca datos de producción: la app corre en local con datos inventados, y si el flujo crea tareas en YouTrack, en un proyecto de pruebas.
+- Nunca datos de producción: la app corre en local con datos inventados, y si el flujo crea tareas en vuestro gestor de tickets (Jira, Linear, YouTrack), en un proyecto de pruebas.
 - Escribe en frases completas y sin jerga. Si usas una palabra de la lista de arriba, úsala siempre con el mismo significado.
 
 ## Paso 1 · El plan (antes de ejecutar nada)

@@ -1,5 +1,5 @@
 {
   "name": "vicrru-skills",
-  "description": "Skills para trabajar con Claude Code: evals de flujos de desarrollo.",
-  "version": "0.1.0"
+  "description": "Skills, comandos y agentes para trabajar con Claude Code: evals de flujos de desarrollo y un flujo de ticket a pull request con desarrollador y revisor en frío.",
+  "version": "0.2.0"
 }
