@@ -13,6 +13,8 @@ Piezas para trabajar con Claude Code, listas para copiar a vuestro repositorio. 
 | [`eval-flujo`](skills/eval-flujo/SKILL.md) | Skill | Comparar dos o tres formas de hacer la misma tarea con Claude Code (por ejemplo, una skill contra una sesión sin ella) y decidir con datos cuál os quedáis. Lanza las ejecuciones en subagentes y deja un informe HTML. |
 | [`/issue`](commands/issue.md) | Comando y dos agentes | Llevar un ticket hasta un pull request abierto: un agente lo desarrolla, otro lo revisa sin conocer el razonamiento del primero, y una persona hace el merge. |
 | [`/grill`](commands/grill.md) | Comando | Poner a prueba un plan antes de construirlo: Claude lee el código y cuestiona el plan decisión a decisión, hasta que queda claro qué se va a hacer. |
+| [`/adr`](commands/adr.md) | Comando | Guardar una decisión de la sesión como registro de decisión (ADR): las reglas que fija, el motivo de cada una y las alternativas descartadas, para que una sesión futura no la deshaga. |
+| [`/adr-fold`](commands/adr-fold.md) | Comando | Poner al día los registros de decisión: encuentra los que se pisan, los que el código contradice y los que hablan de archivos que ya no existen, y aplica solo los arreglos que aprobéis. |
 
 ## Instalación
 
@@ -42,7 +44,13 @@ Para el comando `/grill`, que es un solo archivo:
 mkdir -p .claude/commands && cp claude-skills/commands/grill.md .claude/commands/
 ```
 
-Después, en una sesión nueva de Claude Code: `/eval-flujo`, `/issue 123` o `/grill` seguido del plan.
+Para `/adr` y `/adr-fold`, que son dos archivos y se usan juntos:
+
+```bash
+mkdir -p .claude/commands && cp claude-skills/commands/adr.md claude-skills/commands/adr-fold.md .claude/commands/
+```
+
+Después, en una sesión nueva de Claude Code: `/eval-flujo`, `/issue 123`, `/grill` seguido del plan, `/adr` seguido de la decisión, o `/adr-fold`.
 
 Para tenerlas en todos vuestros repositorios, copiadlas a `~/.claude/` en lugar de a `.claude/`.
 
@@ -58,7 +66,7 @@ Dentro de Claude Code:
 /plugin install vicrru-skills@vicrru
 ```
 
-Instalado así, los nombres llevan el prefijo del plugin: `/vicrru-skills:eval-flujo`, `/vicrru-skills:issue 123` y `/vicrru-skills:grill`.
+Instalado así, los nombres llevan el prefijo del plugin: `/vicrru-skills:eval-flujo`, `/vicrru-skills:issue 123`, `/vicrru-skills:grill`, `/vicrru-skills:adr` y `/vicrru-skills:adr-fold`.
 
 ## eval-flujo en un minuto
 
@@ -177,3 +185,54 @@ Claude lee el repositorio y contesta esto, aquí resumido:
 Si en la respuesta afirmáis algo que el código no hace, por ejemplo que hoy cualquier ocupante puede cancelar la reserva entera, el turno siguiente lo señala con su archivo y su línea antes de seguir con la pregunta 2.
 
 `/grill` parte de ideas de las skills `grill-me` y `domain-modeling` de [Matt Pocock](https://github.com/mattpocock/skills), publicadas con licencia MIT. El texto está reescrito y no depende de ninguna otra pieza.
+
+## /adr y /adr-fold en un minuto
+
+Un **registro de decisión** (ADR, de *architecture decision record*) es un archivo corto que guarda una decisión del proyecto y su motivo. Estos dos comandos los escriben para quien los va a leer después: una sesión nueva de Claude, que empieza sin saber nada. Sin el registro, esa sesión «arregla» el código que estaba así a propósito, o vuelve a proponer lo que ya se descartó.
+
+- **[`/adr`](commands/adr.md)** guarda la decisión que acabáis de tomar en la sesión. Antes comprueba que merece un registro: que cueste deshacerla, que sorprenda a quien solo lea el código y que hubiera una alternativa real. Si no lo merece, os dice por qué y no escribe nada. Si la decisión vive en un solo punto del código, pone un comentario en ese punto en lugar de un registro.
+- **[`/adr-fold`](commands/adr-fold.md)** repasa todos los registros y busca los que sobran o ya no son verdad: varios sobre el mismo tema, reglas que el código contradice, registros de archivos que ya no existen y citas a registros que no están. Os enseña el plan con la prueba de cada hallazgo y solo aplica lo que aprobéis.
+
+Un registro es una lista de reglas. Cada regla (`Must`) lleva su motivo (`Why`), que tiene que ser un hecho o un incidente y no una palabra como «más limpio». Puede llevar además el cambio tentador que la rompería (`Tempting`), una comprobación de solo lectura que demuestra que se cumple (`Guard`) y la condición con la que dejaría de valer (`Reopen if`). Al final van las alternativas descartadas (`Rejected`), y la cabecera `paths:` dice a qué archivos afecta el registro.
+
+Ninguno de los dos hace commit. Dejan los cambios en vuestra copia de trabajo para que los reviséis con `git status` y `git diff`.
+
+### Qué necesitan
+
+- Un repositorio git. Usan `git` para calcular el número del registro, comprobar los `paths:` y buscar las citas.
+- Una carpeta para los registros. La toman de vuestro `CLAUDE.md`. Si no nombra ninguna, miran en `docs/adr/`, `docs/decisions/`, `doc/adr/` y `adr/`. Si no existe ninguna, `/adr` os pregunta dónde crearla.
+- Una línea en vuestro `CLAUDE.md` que mande leer los registros antes de cambiar un archivo. Sin ella, una sesión futura no sabe que existen. `/adr` os la propone y la añade si decís que sí.
+- Si la carpeta ya tiene registros con otro formato, `/adr` os pregunta cuál de los dos usar, y `/adr-fold` solo convierte los que aprobéis.
+
+### Un ejemplo
+
+En el servicio de reservas de antes, alguien escribe:
+
+```
+/adr Los correos se envían siempre dentro de la petición, sin cola de trabajos. Descartamos BullMQ: el servicio corre en un solo proceso sin Redis.
+```
+
+`/adr` deja un archivo `docs/adr/0001-email-sent-inside-the-request.md` como este, aquí recortado:
+
+```markdown
+---
+paths: [src/mailer.js, src/bookings.js]
+---
+# Email is sent inside the request, with no job queue
+
+Every email leaves through `send()` of `src/mailer.js`, called while the request is handled.
+
+- Must: Add no queue, worker or cron for email, and no dependency on Redis or a job library.
+  Why: a queue needs a consumer in another process and a store such as Redis, and the deployment is one process with neither.
+  Guard: `git grep -niE "bullmq|redis|cron" -- package.json src` prints nothing.
+- Rejected: BullMQ with a worker. It needs Redis and a second process.
+```
+
+Más adelante, con varios registros acumulados, `/adr-fold` contesta con un plan como este y espera vuestra respuesta:
+
+> 1. **Los registros 0002, 0003 y 0004 tratan de lo mismo**, las plazas de una reserva. Acción: fusionarlos en el 0002 y corregir las dos citas del código que apuntan al 0003 y al 0004.
+> 2. **El registro 0005 habla de `src/cache/**`, que ya no existe.** Acción: eliminarlo, porque el historial de git lo conserva.
+>
+> ¿Aplico todo, solo una parte o nada?
+
+Los dos encajan con `/grill`: cuando `/grill` termina y os dice que una decisión merece un registro, `/adr` lo escribe. Las tres condiciones que comprueba `/adr` vienen de la misma skill `domain-modeling` de Matt Pocock.
