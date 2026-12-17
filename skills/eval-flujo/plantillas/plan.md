@@ -4,21 +4,24 @@ Fecha: · Equipo:
 
 ## 1. La pregunta
 
-<Una frase. Ejemplo: «¿Nuestro comando /ticket hace menos cambios no pedidos que una sesión normal?»>
+<Una frase. Ejemplo: «¿La skill de frontend da mejor resultado que una sesión sin ella al añadir un botón?»>
 
-## 2. Las dos formas de trabajar
+## 2. Las formas de trabajar
 
-- **Forma A:**
-- **Forma B:**
-- **La única cosa que cambia entre A y B:**
+| Forma | Nombre | Qué es | Su copia |
+|---|---|---|---|
+| A | | | `formas/A/` |
+| B | | | `formas/B/`, o nada si es una sesión limpia |
+
+**La única cosa que cambia entre ellas:**
 
 ## 3. La tarea
 
 - Commit del que parten todas las ejecuciones:
-- Texto exacto del ticket (se pega igual en todas):
+- Texto exacto de la tarea (el mismo en todas):
 
 ```
-<ticket>
+<tarea>
 ```
 
 ## 4. Las comprobaciones
@@ -30,7 +33,6 @@ Cada una se responde con sí o no. «Sí» es siempre el resultado bueno.
 | 1 | | | |
 | 2 | | | |
 | 3 | | | |
-| 4 | | | |
 
 ## 5. La regla de decisión
 
@@ -38,9 +40,11 @@ Escrita antes de ejecutar: «Nos quedamos con la forma A si …».
 
 ## 6. Las ejecuciones
 
-| Ejecución | Forma | Quién | Dónde (worktree o rama) | Texto que se pega en la sesión nueva |
-|---|---|---|---|---|
-| A1 | A | | | |
-| A2 | A | | | |
-| B1 | B | | | |
-| B2 | B | | | |
+Ejecuciones por forma: · Cómo se lanzan: subagentes con worktree / sesiones a mano
+
+| Ejecución | Forma | Texto que recibe |
+|---|---|---|
+| A1 | A | |
+| A2 | A | |
+| B1 | B | |
+| B2 | B | |

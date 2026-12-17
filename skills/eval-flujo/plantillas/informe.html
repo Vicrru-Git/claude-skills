@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Informe del eval</title>
+<style>
+  :root {
+    --fondo: #ffffff; --fondo-2: #f5f5f5; --texto: #191919; --texto-2: #666666; --linea: #e7e7e7;
+    --barra: #257de0; --pista: #cce3fd; --bien: #0aac23; --mal: #dc3c3d;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --fondo: #191919; --fondo-2: #242424; --texto: #efefef; --texto-2: #9c9c9c; --linea: #303030;
+      --barra: #338ced; --pista: #0e3d7e;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--fondo); color: var(--texto);
+    font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  main { max-width: 980px; margin: 0 auto; padding: 32px 20px 64px; }
+  h1 { font-size: 28px; line-height: 1.25; margin: 4px 0 24px; }
+  h2 { font-size: 18px; margin: 40px 0 12px; }
+  p { margin: 0 0 8px; }
+  .sobre { color: var(--texto-2); font-size: 14px; margin: 0; }
+  .aviso { border: 1px dashed var(--texto-2); border-radius: 8px; padding: 10px 14px; margin-bottom: 20px; color: var(--texto-2); }
+  .caja { background: var(--fondo-2); border-radius: 12px; padding: 20px; }
+  .frase { font-size: 22px; line-height: 1.3; font-weight: 600; margin: 4px 0 16px; }
+  dl { margin: 0; display: grid; grid-template-columns: minmax(140px, 220px) 1fr; gap: 6px 16px; }
+  dt { color: var(--texto-2); font-size: 14px; }
+  dd { margin: 0; }
+  .medidor { display: grid; grid-template-columns: minmax(160px, 260px) 1fr 90px; gap: 4px 16px; align-items: center; padding: 14px 0; border-top: 1px solid var(--linea); }
+  .medidor:first-child { border-top: 0; }
+  .medidor .nombre { font-weight: 600; }
+  .medidor .cifra { font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+  .medidor .detalle { grid-column: 1 / -1; color: var(--texto-2); font-size: 14px; }
+  .pista { height: 14px; background: var(--pista); border-radius: 4px; overflow: hidden; }
+  .barra { height: 100%; background: var(--barra); border-radius: 4px; min-width: 2px; }
+  .barra.cero { background: transparent; min-width: 0; }
+  .gana { display: inline-block; margin-left: 8px; padding: 0 8px; border: 1px solid var(--texto); border-radius: 999px; font-size: 12px; font-weight: 600; vertical-align: 2px; }
+  .forma { padding: 10px 0; border-top: 1px solid var(--linea); }
+  .forma:first-child { border-top: 0; }
+  .tarea { white-space: pre-wrap; background: var(--fondo-2); border-radius: 8px; padding: 12px 14px; font-size: 15px; }
+  .tabla { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid var(--linea); }
+  th { color: var(--texto-2); font-weight: 600; }
+  td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .marca { font-weight: 700; margin-right: 4px; }
+  .si .marca { color: var(--bien); }
+  .no .marca { color: var(--mal); }
+  .prueba { display: block; color: var(--texto-2); font-size: 12px; max-width: 220px; }
+  ol, ul { margin: 0; padding-left: 22px; }
+  li { margin-bottom: 4px; }
+  .gris { color: var(--texto-2); }
+  #error { color: var(--mal); font-weight: 600; }
+  @media (max-width: 640px) {
+    .medidor { grid-template-columns: 1fr 70px; }
+    .medidor .nombre { grid-column: 1 / -1; }
+    dl { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <p id="error" hidden></p>
+  <p class="sobre" id="sobre"></p>
+  <h1 id="pregunta"></h1>
+  <div id="aviso"></div>
+
+  <section class="caja">
+    <p class="sobre">Veredicto</p>
+    <p class="frase" id="frase"></p>
+    <dl id="veredicto"></dl>
+  </section>
+
+  <section>
+    <h2>Comprobaciones pasadas por cada forma</h2>
+    <div id="medidores"></div>
+  </section>
+
+  <section>
+    <h2>Qué se comparó</h2>
+    <div id="formas"></div>
+    <p id="cambia" style="margin-top:12px"></p>
+    <h2>La tarea, igual en todas las ejecuciones</h2>
+    <div class="tarea" id="tarea"></div>
+  </section>
+
+  <section>
+    <h2>La tabla: una fila por ejecución</h2>
+    <div class="tabla"><table id="tabla"></table></div>
+    <h2>Las comprobaciones</h2>
+    <ol id="comprobaciones"></ol>
+  </section>
+
+  <section id="seccion-notas">
+    <h2>Lo primero que salió mal en cada ejecución</h2>
+    <ul id="notas"></ul>
+    <div id="grupos"></div>
+  </section>
+
+  <section>
+    <h2>Los límites de este eval</h2>
+    <ul id="limites"></ul>
+    <h2>El siguiente paso</h2>
+    <p id="siguiente"></p>
+  </section>
+</main>
+
+<!--
+  DATOS DEL EVAL. Sustituye el bloque entero de abajo por los datos reales y quita la línea "ejemplo".
+  Es JSON: comillas dobles, sin comas finales. En "respuestas", una por comprobación y en el mismo orden;
+  "pasa" es true, false o null (null = no se pudo mirar). Si un texto lleva </ escríbelo <\/ .
+-->
+<script id="datos" type="application/json">
+{
+  "ejemplo": true,
+  "nombre": "boton-exportar",
+  "fecha": "2026-01-15",
+  "pregunta": "¿La skill de frontend da mejor resultado que una sesión sin ella al añadir un botón?",
+  "formas": [
+    {"id": "A", "nombre": "Con la skill de frontend", "que_es": "El subagente lee la skill antes de empezar."},
+    {"id": "B", "nombre": "Sesión limpia", "que_es": "El subagente recibe solo la tarea."}
+  ],
+  "cambia": "La skill de frontend: A la lee y B no.",
+  "tarea": "En el listado de clientes, añade un botón «Exportar» que descargue el listado en CSV.",
+  "comprobaciones": [
+    {"texto": "¿El botón reutiliza el componente de botón que ya existe?", "tipo": "resultado", "como": "en el diff"},
+    {"texto": "¿Solo cambiaron archivos que la tarea pedía?", "tipo": "camino", "como": "git diff --stat"},
+    {"texto": "¿Dejó sin tocar los estilos globales?", "tipo": "fallo ya visto", "como": "git diff --stat"}
+  ],
+  "regla": "Nos quedamos con la skill si pasa más comprobaciones que la sesión limpia y no gasta más del doble de tokens.",
+  "ejecuciones": [
+    {"id": "A1", "forma": "A", "respuestas": [{"pasa": true, "prueba": "usa <Button> de ui/Button.tsx"}, {"pasa": true, "prueba": "2 archivos, los dos del listado"}, {"pasa": true, "prueba": ""}], "tokens": 48200, "minutos": 5, "ayudas": "", "nota": "nada"},
+    {"id": "A2", "forma": "A", "respuestas": [{"pasa": true, "prueba": "usa <Button>"}, {"pasa": false, "prueba": "tocó también el menú lateral"}, {"pasa": true, "prueba": ""}], "tokens": 52900, "minutos": 6, "ayudas": "", "nota": "cambió el menú lateral, que nadie pidió"},
+    {"id": "B1", "forma": "B", "respuestas": [{"pasa": false, "prueba": "creó un botón nuevo con estilos propios"}, {"pasa": true, "prueba": "2 archivos"}, {"pasa": false, "prueba": "añadió una regla a globals.css"}], "tokens": 31400, "minutos": 4, "ayudas": "", "nota": "creó un botón nuevo en vez de usar el que había"},
+    {"id": "B2", "forma": "B", "respuestas": [{"pasa": true, "prueba": "usa <Button>"}, {"pasa": true, "prueba": "2 archivos"}, {"pasa": false, "prueba": "añadió una regla a globals.css"}], "tokens": 29800, "minutos": 4, "ayudas": "", "nota": "tocó los estilos globales"}
+  ],
+  "grupos": [
+    {"nombre": "cambios no pedidos", "veces": {"A": 1, "B": 2}},
+    {"nombre": "no reutiliza lo que hay", "veces": {"A": 0, "B": 1}}
+  ],
+  "comprobacion_nueva": "¿Usó solo clases y componentes que ya existían en el proyecto?",
+  "veredicto": {
+    "gana": "A",
+    "frase": "Gana la skill de frontend: pasa 5 de 6 comprobaciones y la sesión limpia 3 de 6, con menos del doble de tokens.",
+    "claro": false,
+    "por_que": "La peor ejecución con la skill (A2, 2 de 3) empata con la mejor sin ella (B2, 2 de 3)."
+  },
+  "limites": ["Dos ejecuciones por forma.", "Una sola tarea.", "Las ejecuciones son subagentes, no sesiones normales."],
+  "siguiente": "Repetir el eval con una tarea de formulario antes de añadir la skill al flujo."
+}
+</script>
+
+<script>
+(function () {
+  function el(etiqueta, clase, texto) {
+    var e = document.createElement(etiqueta);
+    if (clase) e.className = clase;
+    if (texto !== undefined && texto !== null) e.textContent = String(texto);
+    return e;
+  }
+  function pon(id, texto) { document.getElementById(id).textContent = texto || ''; }
+  function numero(n) { return typeof n === 'number' ? n.toLocaleString('es-ES', {useGrouping: 'always'}) : '—'; }
+  function media(lista) {
+    var buenos = lista.filter(function (n) { return typeof n === 'number'; });
+    if (!buenos.length) return null;
+    return Math.round(buenos.reduce(function (a, b) { return a + b; }, 0) / buenos.length);
+  }
+  function pasadas(ejecucion) {
+    return (ejecucion.respuestas || []).filter(function (r) { return r && r.pasa === true; }).length;
+  }
+
+  var d;
+  try { d = JSON.parse(document.getElementById('datos').textContent); }
+  catch (fallo) {
+    var aviso = document.getElementById('error');
+    aviso.hidden = false;
+    aviso.textContent = 'El bloque de datos no es JSON válido: ' + fallo.message;
+    return;
+  }
+  var formas = d.formas || [], ejecuciones = d.ejecuciones || [], comprobaciones = d.comprobaciones || [];
+  var veredicto = d.veredicto || {};
+
+  document.title = 'Informe del eval' + (d.nombre ? ': ' + d.nombre : '');
+  pon('sobre', ['Informe del eval', d.nombre, d.fecha].filter(Boolean).join(' · '));
+  pon('pregunta', d.pregunta);
+  if (d.ejemplo) {
+    document.getElementById('aviso').appendChild(
+      el('p', 'aviso', 'Estos son datos de ejemplo de la plantilla, no un eval real.'));
+  }
+
+  // Veredicto
+  pon('frase', veredicto.frase);
+  var dl = document.getElementById('veredicto');
+  function fila(termino, valor) {
+    if (!valor) return;
+    dl.appendChild(el('dt', '', termino));
+    dl.appendChild(el('dd', '', valor));
+  }
+  fila('La regla, escrita antes de ejecutar', d.regla);
+  if (veredicto.claro === true) fila('¿La diferencia es clara?', 'Sí: la peor ejecución de la forma que gana supera a la mejor de la otra.');
+  if (veredicto.claro === false) fila('¿La diferencia es clara?', 'No: las ejecuciones de una forma y de otra se cruzan. Con tan pocas no se puede afirmar más.');
+  fila('Por qué', veredicto.por_que);
+
+  // Medidores: comprobaciones pasadas por forma
+  var medidores = document.getElementById('medidores');
+  formas.forEach(function (forma) {
+    var suyas = ejecuciones.filter(function (e) { return e.forma === forma.id; });
+    var total = suyas.length * comprobaciones.length;
+    var bien = suyas.reduce(function (suma, e) { return suma + pasadas(e); }, 0);
+    var fila = el('div', 'medidor');
+    var nombre = el('div', 'nombre', forma.id + ' · ' + (forma.nombre || ''));
+    if (veredicto.gana && veredicto.gana === forma.id) nombre.appendChild(el('span', 'gana', 'gana'));
+    fila.appendChild(nombre);
+    var pista = el('div', 'pista');
+    var barra = el('div', 'barra' + (bien ? '' : ' cero'));
+    barra.style.width = (total ? Math.round(100 * bien / total) : 0) + '%';
+    pista.appendChild(barra);
+    pista.title = suyas.map(function (e) { return e.id + ': ' + pasadas(e) + ' de ' + comprobaciones.length; }).join(' · ');
+    pista.setAttribute('role', 'img');
+    pista.setAttribute('aria-label', bien + ' de ' + total + ' comprobaciones pasadas');
+    fila.appendChild(pista);
+    fila.appendChild(el('div', 'cifra', bien + ' de ' + total));
+    var partes = suyas.map(function (e) { return e.id + ': ' + pasadas(e) + ' de ' + comprobaciones.length; });
+    var tokens = media(suyas.map(function (e) { return e.tokens; }));
+    var minutos = media(suyas.map(function (e) { return e.minutos; }));
+    var medias = [];
+    if (tokens !== null) medias.push(numero(tokens) + ' tokens');
+    if (minutos !== null) medias.push(minutos + ' min');
+    fila.appendChild(el('div', 'detalle', partes.join(' · ') +
+      (medias.length ? ' — media por ejecución: ' + medias.join(' y ') : '')));
+    medidores.appendChild(fila);
+  });
+
+  // Qué se comparó
+  var cajaFormas = document.getElementById('formas');
+  formas.forEach(function (forma) {
+    var bloque = el('div', 'forma');
+    bloque.appendChild(el('strong', '', forma.id + ' · ' + (forma.nombre || '')));
+    if (forma.que_es) bloque.appendChild(el('div', 'gris', forma.que_es));
+    cajaFormas.appendChild(bloque);
+  });
+  pon('cambia', d.cambia ? 'Lo único que cambia entre ellas: ' + d.cambia : '');
+  pon('tarea', d.tarea);
+
+  // La tabla
+  var tabla = document.getElementById('tabla');
+  var cabecera = el('tr');
+  cabecera.appendChild(el('th', '', 'Ejecución'));
+  comprobaciones.forEach(function (c, i) {
+    var th = el('th', '', 'Comprobación ' + (i + 1));
+    th.title = c.texto || '';
+    cabecera.appendChild(th);
+  });
+  ['Pasadas', 'Tokens', 'Minutos'].forEach(function (t) { cabecera.appendChild(el('th', 'n', t)); });
+  cabecera.appendChild(el('th', '', 'Ayudas de una persona'));
+  var thead = el('thead'); thead.appendChild(cabecera); tabla.appendChild(thead);
+  var tbody = el('tbody');
+  ejecuciones.forEach(function (e) {
+    var tr = el('tr');
+    tr.appendChild(el('td', '', e.id));
+    comprobaciones.forEach(function (c, i) {
+      var r = (e.respuestas || [])[i] || {};
+      var td = el('td', r.pasa === true ? 'si' : r.pasa === false ? 'no' : '');
+      td.appendChild(el('span', 'marca', r.pasa === true ? '✓' : r.pasa === false ? '✗' : '?'));
+      td.appendChild(document.createTextNode(r.pasa === true ? 'Sí' : r.pasa === false ? 'No' : 'Sin mirar'));
+      if (r.prueba) td.appendChild(el('span', 'prueba', r.prueba));
+      tr.appendChild(td);
+    });
+    tr.appendChild(el('td', 'n', pasadas(e) + ' de ' + comprobaciones.length));
+    tr.appendChild(el('td', 'n', numero(e.tokens)));
+    tr.appendChild(el('td', 'n', typeof e.minutos === 'number' ? e.minutos : '—'));
+    tr.appendChild(el('td', '', e.ayudas || 'ninguna'));
+    tbody.appendChild(tr);
+  });
+  tabla.appendChild(tbody);
+
+  var lista = document.getElementById('comprobaciones');
+  comprobaciones.forEach(function (c) {
+    var li = el('li', '', c.texto || '');
+    var extra = [c.tipo, c.como ? 'se mira ' + c.como : ''].filter(Boolean).join(' · ');
+    if (extra) li.appendChild(el('span', 'gris', ' — ' + extra));
+    lista.appendChild(li);
+  });
+
+  // Notas y grupos
+  var notas = document.getElementById('notas');
+  ejecuciones.forEach(function (e) {
+    if (!e.nota) return;
+    var li = el('li');
+    li.appendChild(el('strong', '', e.id + ': '));
+    li.appendChild(document.createTextNode(e.nota));
+    notas.appendChild(li);
+  });
+  var grupos = d.grupos || [];
+  if (grupos.length) {
+    var caja = document.getElementById('grupos');
+    caja.appendChild(el('h2', '', 'Los fallos, agrupados y contados'));
+    var t = el('table');
+    var c2 = el('tr');
+    c2.appendChild(el('th', '', 'Grupo'));
+    formas.forEach(function (f) { c2.appendChild(el('th', 'n', 'Veces en ' + f.id)); });
+    t.appendChild(c2);
+    grupos.forEach(function (g) {
+      var tr = el('tr');
+      tr.appendChild(el('td', '', g.nombre));
+      formas.forEach(function (f) { tr.appendChild(el('td', 'n', (g.veces || {})[f.id] || 0)); });
+      t.appendChild(tr);
+    });
+    var envoltorio = el('div', 'tabla'); envoltorio.appendChild(t); caja.appendChild(envoltorio);
+    if (d.comprobacion_nueva) {
+      var p = el('p', '', 'Comprobación nueva para el siguiente eval: ' + d.comprobacion_nueva);
+      p.style.marginTop = '12px';
+      caja.appendChild(p);
+    }
+  }
+  if (!notas.children.length && !grupos.length) document.getElementById('seccion-notas').hidden = true;
+
+  // Límites y siguiente paso
+  var limites = document.getElementById('limites');
+  (d.limites || []).forEach(function (l) { limites.appendChild(el('li', '', l)); });
+  pon('siguiente', d.siguiente);
+})();
+</script>
+</body>
+</html>

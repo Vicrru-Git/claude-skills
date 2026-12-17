@@ -10,7 +10,7 @@ Piezas para trabajar con Claude Code, listas para copiar a vuestro repositorio. 
 
 | Pieza | Tipo | Para qué sirve |
 |---|---|---|
-| [`eval-flujo`](skills/eval-flujo/SKILL.md) | Skill | Comparar dos formas de hacer la misma tarea con Claude Code (por ejemplo, un flujo de agentes contra una sesión normal) y decidir con datos cuál os quedáis. |
+| [`eval-flujo`](skills/eval-flujo/SKILL.md) | Skill | Comparar dos o tres formas de hacer la misma tarea con Claude Code (por ejemplo, una skill contra una sesión sin ella) y decidir con datos cuál os quedáis. Lanza las ejecuciones en subagentes y deja un informe HTML. |
 | [`/issue`](commands/issue.md) | Comando y dos agentes | Llevar un ticket hasta un pull request abierto: un agente lo desarrolla, otro lo revisa sin conocer el razonamiento del primero, y una persona hace el merge. |
 
 ## Instalación
@@ -55,17 +55,18 @@ Instalado así, los nombres llevan el prefijo del plugin: `/vicrru-skills:eval-f
 
 ## eval-flujo en un minuto
 
-Un eval (evaluación) es pasar la misma tarea por dos formas de trabajar, varias veces, y medir todas las ejecuciones con las mismas preguntas de sí o no. La skill os guía por cinco pasos:
+Un eval (evaluación) es un examen: la misma tarea pasa por dos o tres formas de trabajar, varias veces, y todas las ejecuciones se corrigen con las mismas preguntas de sí o no. La skill os guía por cuatro pasos y explica cada uno al empezarlo:
 
-1. **Plan:** la pregunta, las dos formas, la tarea, las comprobaciones y la regla de decisión, escrita antes de ejecutar.
-2. **Ejecuciones:** dos por forma, cada una en una sesión nueva y en una rama nueva desde el mismo commit.
-3. **Notas:** una frase por ejecución con lo primero que salió mal.
-4. **Grupos:** las notas agrupadas y contadas; el grupo mayor da una comprobación nueva.
-5. **Tabla y veredicto:** una fila por ejecución, y la regla aplicada tal como se escribió.
+1. **Plan:** Claude mira primero qué skills, agentes y comandos tenéis, y después os pregunta, una decisión cada vez y con su recomendación, qué queréis poner a examen y contra qué. De ahí salen la pregunta, las formas, la tarea, las comprobaciones y la regla de decisión, escrita antes de ejecutar. Claude propone y vosotros decidís.
+2. **Ejecuciones:** dos por forma. Claude lanza cada una en un subagente con su propio *worktree*, que es una segunda copia de trabajo del repositorio en otra carpeta y en otra rama, para que ninguna vea los cambios de otra.
+3. **Corrección:** cada comprobación con sí o no y su prueba al lado, una frase por ejecución con lo primero que salió mal, y la regla aplicada tal como se escribió.
+4. **Informe:** una página HTML con el veredicto, una barra de comprobaciones pasadas por forma, la tabla con una fila por ejecución y los fallos agrupados.
 
-Deja tres documentos en `docs/evals/<nombre>/`: `plan.md`, `notas.md` y `resultados.md`. Trae un script, `scripts/leer_sesion.py`, que lee el archivo de una sesión de Claude Code y lista qué skills y subagentes se lanzaron y cuántos tokens gastó.
+Deja dos archivos en `docs/evals/<nombre>/`: `plan.md` e `informe.html`, que se abre en el navegador y no necesita red. Trae un script, `scripts/leer_sesion.py`, que lee el archivo de una sesión de Claude Code y lista, para ella y para cada subagente, qué skills se cargaron y cuántos tokens y minutos gastó.
 
-En [`ejemplos/ejemplos.md`](skills/eval-flujo/ejemplos/ejemplos.md) hay un eval real resumido y tres comparaciones típicas.
+Necesita un repositorio git con al menos un commit, porque un worktree solo contiene lo que está en un commit. Si lo que comparáis es un flujo que lanza sus propios agentes, o queréis saber si Claude carga una pieza por sí solo, la skill os prepara las ejecuciones para hacerlas a mano en sesiones nuevas.
+
+En [`ejemplos/ejemplos.md`](skills/eval-flujo/ejemplos/ejemplos.md) hay un eval real resumido y cinco comparaciones típicas.
 
 ## /issue en un minuto
 
