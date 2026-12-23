@@ -102,18 +102,29 @@ def linea_tokens(tokens):
             f"aparte, {miles(tokens['cache_read_input_tokens'])} releídos de caché)")
 
 
-def sesion_mas_reciente(carpeta):
-    """La sesión más reciente que Claude Code guardó para un repositorio."""
+def carpeta_de_proyectos():
+    """La carpeta donde Claude Code guarda las sesiones, una subcarpeta por repositorio."""
     config = os.environ.get("CLAUDE_CONFIG_DIR") or os.path.join(os.path.expanduser("~"), ".claude")
-    proyectos = os.path.join(config, "projects")
+    return os.path.join(config, "projects")
+
+
+def sesiones_de(carpeta):
+    """Las sesiones que Claude Code guardó para un repositorio, de la más antigua a la más reciente."""
+    proyectos = carpeta_de_proyectos()
     buscada = re.sub(r"[^A-Za-z0-9]", "-", os.path.abspath(carpeta)).lower()
     if os.path.isdir(proyectos):
         for nombre in os.listdir(proyectos):
             if nombre.lower() == buscada:
-                sesiones = glob.glob(os.path.join(proyectos, nombre, "*.jsonl"))
-                if sesiones:
-                    return max(sesiones, key=os.path.getmtime)
-    sys.exit(f"No encuentro sesiones de {os.path.abspath(carpeta)} en {proyectos}.\n"
+                return sorted(glob.glob(os.path.join(proyectos, nombre, "*.jsonl")), key=os.path.getmtime)
+    return []
+
+
+def sesion_mas_reciente(carpeta):
+    """La sesión más reciente que Claude Code guardó para un repositorio."""
+    sesiones = sesiones_de(carpeta)
+    if sesiones:
+        return sesiones[-1]
+    sys.exit(f"No encuentro sesiones de {os.path.abspath(carpeta)} en {carpeta_de_proyectos()}.\n"
              "Pasa la ruta del archivo .jsonl de la sesión.")
 
 

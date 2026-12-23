@@ -34,6 +34,8 @@ Cada una se responde con sí o no. «Sí» es siempre el resultado bueno.
 | 2 | | | |
 | 3 | | | |
 
+Cada «fallo ya visto» dice de dónde sale: «visto 4 veces en 3 sesiones, del 2 al 17 de diciembre» o «lo recuerda el equipo».
+
 ## 5. La regla de decisión
 
 Escrita antes de ejecutar: «Nos quedamos con la forma A si …».

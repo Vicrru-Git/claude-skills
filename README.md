@@ -72,12 +72,15 @@ Instalado así, los nombres llevan el prefijo del plugin: `/vicrru-skills:eval-f
 
 Un eval (evaluación) es un examen: la misma tarea pasa por dos o tres formas de trabajar, varias veces, y todas las ejecuciones se corrigen con las mismas preguntas de sí o no. La skill os guía por cuatro pasos y explica cada uno al empezarlo:
 
-1. **Plan:** Claude mira primero qué skills, agentes y comandos tenéis, y después os pregunta, una decisión cada vez y con su recomendación, qué queréis poner a examen y contra qué. De ahí salen la pregunta, las formas, la tarea, las comprobaciones y la regla de decisión, escrita antes de ejecutar. Claude propone y vosotros decidís.
+1. **Plan:** Claude mira primero qué skills, agentes y comandos tenéis, y después os pregunta, una decisión cada vez y con su recomendación, qué queréis poner a examen y contra qué. De ahí salen la pregunta, las formas, la tarea, las comprobaciones y la regla de decisión, escrita antes de ejecutar. Si ya habéis usado esa pieza, Claude lee también vuestras sesiones guardadas y os enseña, agrupadas, las veces en que tuvisteis que corregirle: cada grupo que elijáis pasa a ser una comprobación. Claude propone y vosotros decidís.
 2. **Ejecuciones:** dos por forma. Claude lanza cada una en un subagente con su propio *worktree*, que es una segunda copia de trabajo del repositorio en otra carpeta y en otra rama, para que ninguna vea los cambios de otra.
 3. **Corrección:** cada comprobación con sí o no y su prueba al lado, una frase por ejecución con lo primero que salió mal, y la regla aplicada tal como se escribió.
 4. **Informe:** una página HTML con el veredicto, una barra de comprobaciones pasadas por forma, la tabla con una fila por ejecución y los fallos agrupados.
 
-Deja dos archivos en `docs/evals/<nombre>/`: `plan.md` e `informe.html`, que se abre en el navegador y no necesita red. Trae un script, `scripts/leer_sesion.py`, que lee el archivo de una sesión de Claude Code y lista, para ella y para cada subagente, qué skills se cargaron y cuántos tokens y minutos gastó.
+Deja dos archivos en `docs/evals/<nombre>/`: `plan.md` e `informe.html`, que se abre en el navegador y no necesita red. Trae dos scripts, que solo leen archivos de vuestro ordenador y no envían nada a ningún sitio:
+
+- `scripts/leer_sesion.py` lee el archivo de una sesión de Claude Code y lista, para ella y para cada subagente, qué skills se cargaron y cuántos tokens y minutos gastó.
+- `scripts/leer_correcciones.py` lee todas las sesiones guardadas de un repositorio y lista cada momento en que la persona interrumpió a Claude, rechazó una herramienta o escribió después de una respuesta, junto a lo que Claude acababa de hacer. No decide cuáles de esos momentos son correcciones: eso lo hace Claude al leer la lista, y lo confirmáis vosotros.
 
 Necesita un repositorio git con al menos un commit, porque un worktree solo contiene lo que está en un commit. Si lo que comparáis es un flujo que lanza sus propios agentes, o queréis saber si Claude carga una pieza por sí solo, la skill os prepara las ejecuciones para hacerlas a mano en sesiones nuevas.
 

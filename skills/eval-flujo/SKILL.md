@@ -35,6 +35,18 @@ El plan sale de una conversación, no de un formulario. Tu trabajo es entender q
 
 Lee qué piezas hay en `.claude/skills/`, `.claude/agents/` y `.claude/commands/`, las que vengan de un plugin instalado, y el `CLAUDE.md`. Cuando la persona nombre una pieza, léela entera antes de seguir. Si ya trae algo pensado (notas, un tablero, una idea suelta), pídele que lo pegue. No preguntes nada que el repositorio o lo que ha pegado ya respondan.
 
+### Los fallos que ya pasaron están en las sesiones guardadas
+
+Claude Code guarda en el ordenador de cada persona sus sesiones recientes. Una comprobación sacada de ahí vale más que una inventada, porque vigila un fallo que ya ocurrió: una vez en que la persona tuvo que corregir el trabajo.
+
+Cuando se sepa qué pieza se pone a examen (decisión 1), lanza `python scripts/leer_correcciones.py <raíz del repositorio> --pieza <nombre>`. Lista cada momento en que la persona interrumpió al modelo, rechazó una herramienta o escribió después de una respuesta, junto a lo que el modelo acababa de hacer. Sin `--pieza` lee todas las sesiones del repositorio, que es lo que toca cuando la pieza todavía no existe y se quiere saber qué falla sin ella. Si la lista sale muy larga, `--dias 14` la deja en las dos últimas semanas.
+
+El script no sabe qué es una corrección, y la mayoría de los mensajes son solo la petición siguiente. Lee la lista y quédate con los momentos en que la persona rehízo, deshizo o prohibió algo. Agrúpalos por problema, igual que en el paso 3: un nombre corto por grupo, cuántas veces pasó y en cuántas sesiones. Enseña los grupos en la decisión 2, cada uno con un caso contado en una frase, y que la persona diga cuáles reconoce y cuáles le importan.
+
+- Cada grupo que la persona elija da una comprobación de tipo «fallo ya visto» en la decisión 6. La petición de una de esas sesiones puede ser la tarea de la decisión 5.
+- En el plan, cuenta el fallo con tus palabras. No copies mensajes de las sesiones, que pueden llevar datos de un cliente.
+- La lista tiene dos límites: solo ve las sesiones de este ordenador, no las del resto del equipo, y Claude Code borra las antiguas (el ajuste `cleanupPeriodDays` dice a los cuántos días). Si no hay sesiones, o de la lista no sale ningún grupo, dilo, sigue con lo que la persona recuerde y apúntalo como límite en el informe.
+
 ### Cómo preguntar
 
 - **Una decisión por turno**, con la herramienta de preguntas si la tienes (`AskUserQuestion`). Tu recomendación va primero, con su razón, sacada de lo que has leído; después, las alternativas reales.
@@ -48,7 +60,7 @@ Lee qué piezas hay en `.claude/skills/`, `.claude/agents/` y `.claude/commands/
 Van más o menos en este orden. No son un cuestionario: salta las que ya estén claras y párate en las que no.
 
 1. **Qué se pone a examen:** una skill, un agente, un comando, o un flujo entero (un comando que lanza varios agentes). Si es un flujo entero y es su primer eval, recomienda empezar por una de sus piezas: el eval es más pequeño y la diferencia se ve mejor.
-2. **Qué les hace dudar de esa pieza:** un fallo que vieron, un cambio que quieren hacerle, o la sospecha de que sobra. De aquí salen la pregunta del eval y al menos una comprobación.
+2. **Qué les hace dudar de esa pieza:** un fallo que vieron, un cambio que quieren hacerle, o la sospecha de que sobra. De aquí salen la pregunta del eval y al menos una comprobación. Antes de preguntarlo, mira las sesiones guardadas y enseña los grupos de correcciones que salgan.
 3. **Contra qué se compara.** Depende de la duda:
    - «¿sirve para algo?»: la pieza contra una sesión limpia, que recibe solo la tarea;
    - «¿este cambio la mejora?»: la pieza tal como está contra la pieza con el cambio;
@@ -60,7 +72,7 @@ Van más o menos en este orden. No son un cuestionario: salta las que ya estén 
 6. **Las comprobaciones:** entre tres y seis preguntas de sí o no. Propón hasta diez, sacadas de lo que la pieza promete y del fallo que vieron, y que la persona elija. Que cubran estos tres tipos:
    - *el resultado*: lo que tiene que verse o pasar para dar la tarea por hecha;
    - *el camino*: si se tocaron archivos fuera de la tarea, si se usó la pieza que se esperaba;
-   - *un fallo ya visto*: algo que salió mal otro día y que no se quiere volver a ver.
+   - *un fallo ya visto*: algo que salió mal otro día y que no se quiere volver a ver. Si sale de las sesiones guardadas, el plan dice cuántas veces se vio.
    Cada comprobación dice cómo se mira: en el archivo de resultado, en `git diff --stat`, en un test, o a ojo por una persona.
 7. **La regla de decisión.** Ejemplo: «Nos quedamos con la skill si pasa más comprobaciones que la sesión limpia y no gasta más del doble de tokens». Sin regla escrita no sigas al paso 2: después de ver los resultados, cualquiera encuentra una razón para quedarse con lo que construyó.
 8. **Cuántas ejecuciones:** dos por forma. El modelo no responde igual dos veces, y con una sola no se distingue una diferencia real de la suerte. Di antes cuántos subagentes son (cuatro con dos formas, seis con tres) y que cada uno gasta tokens. Si la persona quiere gastar menos, una por forma, y se escribe como límite.
