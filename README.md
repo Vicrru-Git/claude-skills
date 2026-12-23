@@ -236,3 +236,10 @@ Más adelante, con varios registros acumulados, `/adr-fold` contesta con un plan
 > ¿Aplico todo, solo una parte o nada?
 
 Los dos encajan con `/grill`: cuando `/grill` termina y os dice que una decisión merece un registro, `/adr` lo escribe. Las tres condiciones que comprueba `/adr` vienen de la misma skill `domain-modeling` de Matt Pocock.
+
+## Autor
+
+Soy Víctor Ruiz Salom y mantengo este repositorio. Si tenéis una duda, encontráis un fallo o queréis contarme cómo os ha ido con alguna pieza, escribidme:
+
+- Correo: [victor.ruiz@bridge-wise.ai](mailto:victor.ruiz@bridge-wise.ai)
+- LinkedIn: [linkedin.com/in/victorruizsalom](https://www.linkedin.com/in/victorruizsalom/)
